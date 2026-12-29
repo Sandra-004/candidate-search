@@ -41,17 +41,49 @@ A multi-tenant candidate search application built using ASP.NET Core Web API, Re
 
 ## Database Configuration
 
-Create a PostgreSQL database and application user. Configure these environment variables in the backend terminal:
+### 1. PostgreSQL Database Setup
 
-    export ConnectionStrings__DefaultConnection="Host=localhost;Database=candidate_search_db;Username=YOUR_DB_USER;Password=YOUR_DB_PASSWORD"
-    export JWT_SECRET="YOUR_RANDOM_SECRET_AT_LEAST_32_BYTES_LONG"
+Create a PostgreSQL application user and database.
 
-Never commit real credentials or secrets.
+Open the PostgreSQL shell:
 
-Apply migrations:
+```bash
+sudo -u postgres psql
+```
 
-    cd backend/CandidateSearch.Api
-    dotnet ef database update
+Execute these SQL commands inside PostgreSQL:
+
+```sql
+CREATE USER candidate_app WITH PASSWORD 'YOUR_DB_PASSWORD';
+CREATE DATABASE candidate_search_db OWNER candidate_app;
+\q
+```
+
+Replace `YOUR_DB_PASSWORD` with a secure password of your choice.
+
+### 2. Configure Environment Variables
+
+Before starting the backend, configure these environment variables in the backend terminal:
+
+```bash
+export ConnectionStrings__DefaultConnection="Host=localhost;Database=candidate_search_db;Username=candidate_app;Password=YOUR_DB_PASSWORD"
+export JWT_SECRET="YOUR_RANDOM_SECRET_AT_LEAST_32_BYTES_LONG"
+```
+
+Use the same database password specified when creating the PostgreSQL user. Generate a secure random JWT secret of at least 32 bytes.
+
+Never commit real credentials or secrets to GitHub.
+
+### 3. Apply Database Migrations
+
+From the repository root, run:
+
+```bash
+cd backend/CandidateSearch.Api
+dotnet ef database update
+```
+
+This applies the existing Entity Framework Core migrations and creates the required database tables.
 
 ## Run the Backend
 
@@ -69,6 +101,20 @@ Open another terminal:
     npm run dev
 
 Open the Vite development URL, normally http://localhost:5173.
+
+## Initial Data and Seed Users
+
+The application does not currently include an automated database seeding mechanism.
+
+Initial candidate records can be created through the user registration endpoint:
+
+`POST /api/auth/register`
+
+Register multiple users with the same organisation code to create candidates within the same tenant. These users can then see one another in candidate search results, excluding their own profiles.
+
+To test tenant isolation, register users with different organisation codes. Users from one tenant cannot access candidates belonging to another tenant.
+
+Initial users can be registered through the frontend registration screen or using the API through Swagger UI.
 
 ## Run Tests
 
@@ -96,6 +142,18 @@ Candidate search uses the tenant identifier associated with the authenticated us
 
 The current registration flow accepts an organisation code from the registrant. This demonstrates tenant isolation but does not verify organisation membership. A production system should validate tenant membership through an authorised organisation administration process.
 
+## Assumptions
+
+The following assumptions were made while implementing the assessment:
+
+1. The organisation code provided during registration is treated as the tenant identifier.
+2. Users belonging to the same tenant can search for other candidates within that tenant.
+3. The currently authenticated user is excluded from their own search results.
+4. Candidate search filters can be combined to narrow down results.
+5. Education values supplied as comma-separated selections are treated as multiple filter values.
+6. Search results use database-side sorting and pagination to avoid loading the entire dataset into application memory.
+7. Organisation membership is assumed based on the supplied organisation code and is not independently verified.
+8. Initial candidate records are created through registration because automated database seeding is not implemented.
 ## Current Limitations
 
 - Organisation codes are self-declared and are not verified against an organisation directory.
@@ -201,7 +259,7 @@ The following items were not fully implemented or verified within the assessment
 | Frontend error handling | Main login and candidate search workflows were verified. | Add systematic tests for loading states, network failures, invalid tokens and automatic redirection after 401 responses. |
 | Operational monitoring | No production monitoring or centralised logging system is configured. | Add structured logging, health checks, metrics and monitoring. |
 | Token lifecycle | JWT access-token authentication is implemented. | Add refresh tokens, token revocation and configurable token lifetimes. |
-| API documentation | Setup and API information are documented in this README. | Add Swagger/OpenAPI documentation. |
+| API documentation | Swagger UI is implemented and available in the Development environment. | Expand API documentation and add further endpoint examples. |
 
 ### Scalability Test Environment
 
@@ -226,6 +284,14 @@ With additional development time, the project can be improved through:
 3. Stronger tenant membership verification and security testing.
 4. Improved API documentation and operational monitoring.
 5. Refresh-token support and more comprehensive authentication lifecycle management.
+
+### Development Time and Additional Work
+
+**Actual time spent:** Approximately 20–25 hours across multiple working sessions.
+
+The development time included backend and frontend implementation, PostgreSQL integration, authentication, tenant isolation, testing, scalability benchmarking, troubleshooting and documentation.
+
+With additional time, the next priorities would be concurrent scalability testing, expanded automated test coverage, stronger tenant membership verification, improved frontend error handling and production monitoring.
 
 ## API Documentation – Swagger
 
