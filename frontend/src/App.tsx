@@ -26,9 +26,10 @@ function App() {
   const [page, setPage] = useState(1)
 
   const [form, setForm] = useState({
-    name: '', email: '', password: '', age: '22',
-    gender: 'Female', location: '', education: 'BTech'
-  })
+  name: '', email: '', password: '', age: '22',
+  gender: 'Female', location: '', education: 'BTech',
+  tenantId: ''
+})
 
   const [filters, setFilters] = useState({
     minAge: '', maxAge: '', gender: '',
@@ -173,6 +174,13 @@ function App() {
               <label>Education</label>
               <input placeholder="e.g. BTech" value={form.education}
                 onChange={e => setForm({...form, education: e.target.value})}/>
+              <label>Organisation Code</label>
+              <input
+                required
+                placeholder="e.g. company-a"
+                value={form.tenantId}
+                onChange={e => setForm({...form, tenantId: e.target.value})}
+            />
             </>}
 
             <label>Email address</label>

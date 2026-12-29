@@ -76,6 +76,12 @@ app.MapPost("/api/auth/register", async (
     if (await db.Users.AnyAsync(u => u.Email == email))
         return Results.Conflict("Email already registered.");
 
+    if (string.IsNullOrWhiteSpace(request.TenantId))
+    return Results.BadRequest("Organisation code is required.");
+
+if (request.TenantId.Length > 50)
+    return Results.BadRequest("Organisation code is too long.");
+
     var user = new AppUser
     {
         Name = request.Name.Trim(),
@@ -85,7 +91,7 @@ app.MapPost("/api/auth/register", async (
         Gender = request.Gender,
         Location = request.Location,
         Education = request.Education,
-        TenantId = "default",
+        TenantId = request.TenantId.Trim().ToLowerInvariant(),
         CreatedAt = DateTime.UtcNow
     };
 
@@ -302,6 +308,7 @@ public record RegisterRequest(
     int Age,
     string Gender,
     string? Location,
-    string? Education);
+    string? Education,
+    string TenantId);
 
 public record LoginRequest(string Email, string Password);
