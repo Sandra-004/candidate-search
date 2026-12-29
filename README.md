@@ -226,3 +226,35 @@ With additional development time, the project can be improved through:
 3. Stronger tenant membership verification and security testing.
 4. Improved API documentation and operational monitoring.
 5. Refresh-token support and more comprehensive authentication lifecycle management.
+
+## API Documentation – Swagger
+
+The Candidate Search API includes Swagger UI for interactive API documentation and testing.
+
+### Accessing Swagger UI
+
+Start the backend:
+
+```bash
+dotnet run --project backend/CandidateSearch.Api --urls http://localhost:5263
+```
+
+Open the following URL in your browser:
+
+`http://localhost:5263/swagger`
+
+### Available Endpoints
+
+- `POST /api/auth/register` – Register a new user.
+- `POST /api/auth/login` – Authenticate a user and generate a JWT.
+- `GET /api/auth/me` – Retrieve the authenticated user's profile.
+- `GET /api/candidates` – Search candidates within the authenticated user's organisation.
+
+### JWT Authentication
+
+1. Execute the login endpoint to obtain a JWT token.
+2. Click the Authorize button in Swagger UI.
+3. Paste the token without the `Bearer` prefix.
+4. Execute protected endpoints using the authenticated token.
+
+Swagger UI is enabled in the Development environment.
