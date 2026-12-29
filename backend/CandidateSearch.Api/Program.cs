@@ -10,11 +10,16 @@ var builder = WebApplication.CreateBuilder(args);
 
 var connectionString =
     Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
-    ?? "Host=localhost;Database=candidate_search_db;Username=candidate_app;Password=CandidateApp2026!";
+    ?? throw new InvalidOperationException(
+        "Set the ConnectionStrings__DefaultConnection environment variable.");
 
 var jwtKey =
     Environment.GetEnvironmentVariable("JWT_SECRET")
-    ?? "DevelopmentOnlySecretKey_ChangeBeforeSubmission_123456789";
+    ?? throw new InvalidOperationException(
+        "Set the JWT_SECRET environment variable.");
+
+if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
+    throw new InvalidOperationException("JWT_SECRET must be at least 32 bytes long.");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
