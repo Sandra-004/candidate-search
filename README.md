@@ -136,3 +136,93 @@ A local PostgreSQL benchmark was conducted using synthetic candidate records.
 - Database size after the benchmark: approximately 3.5 GB.
 
 The benchmark used PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)` on a local machine with synthetic data. These are individual local measurements, not a concurrent-user load test or a guarantee of production performance. Results depend on hardware, caching, database state and workload. The benchmark does not establish performance for every filter combination.
+
+## Troubleshooting
+
+| Issue | Possible cause | Resolution |
+|---|---|---|
+| Backend fails to start | Database connection environment variable is missing | Set `ConnectionStrings__DefaultConnection` in the backend terminal. |
+| JWT configuration error | `JWT_SECRET` is missing or shorter than 32 bytes | Generate a sufficiently long random secret and export it before starting the API. |
+| Database connection failure | PostgreSQL is stopped or credentials are incorrect | Check PostgreSQL service status and verify the connection string. |
+| Database tables are missing | Migrations have not been applied | Run `dotnet ef database update` from the API project directory. |
+| Frontend cannot access the API | Backend is not running or CORS origin is incorrect | Start the API on port 5263 and verify the frontend origin is `http://localhost:5173`. |
+| Login returns 401 | Credentials are incorrect or the account does not exist | Verify the registered email and password. |
+| Previously issued JWT stops working | The JWT signing secret was changed | Log in again to obtain a token signed with the current secret. |
+| Candidate search returns no results | Filters are restrictive or the tenant has no other candidates | Reset the filters and verify the candidate records associated with the account's tenant. |
+
+During local PostgreSQL administration using `sudo -u postgres`, a message stating that PostgreSQL could not change the current working directory may appear. This is a directory permission warning and does not necessarily indicate a database operation failure. Verify the SQL command result.
+
+## Architectural Decisions and Trade-offs
+
+### 1. ASP.NET Core Web API
+ASP.NET Core was selected to provide a structured backend with separate authentication and candidate search endpoints.
+
+**Trade-off:** It provides a clear API architecture but requires configuration of authentication, dependency injection, database access and middleware.
+
+### 2. PostgreSQL with Entity Framework Core
+PostgreSQL stores candidate and authentication data. Entity Framework Core is used for database access and migrations.
+
+Search filters, counting, sorting and pagination are composed as database queries so that filtering and pagination are performed by PostgreSQL rather than loading the entire candidate dataset into application memory.
+
+**Trade-off:** EF Core simplifies development and query composition, while complex performance-sensitive queries may require additional profiling and query optimisation.
+
+### 3. JWT Authentication
+JWT bearer authentication is used to protect candidate-facing endpoints. The authenticated user's identity and tenant identifier are obtained from token claims.
+
+**Trade-off:** JWT authentication avoids maintaining server-side session state, but token revocation and refresh-token handling require additional mechanisms that are not currently implemented.
+
+### 4. Password Security
+Passwords are hashed using BCrypt rather than stored as plain text.
+
+**Trade-off:** Password hashing improves credential security but adds computational overhead during registration and login.
+
+### 5. Multi-Tenancy
+Each user is associated with a tenant identifier. Candidate search applies the authenticated user's tenant identifier as a database filter and excludes the currently authenticated user.
+
+**Trade-off:** This approach provides logical tenant separation within a shared database and simplifies infrastructure. However, tenant membership is currently based on a self-declared organisation code during registration. A production system should verify membership through an authorised organisation management process.
+
+### 6. Database Indexing
+Indexes are used to support frequently used tenant-based search operations. The scalability experiment demonstrated PostgreSQL using the `IX_Users_TenantId_CreatedAt` index for the final benchmark query.
+
+**Trade-off:** Indexes can improve search performance but require additional storage and increase the cost of insert and update operations. Index selection should be revisited using representative production workloads.
+
+## Incomplete Work and Future Improvements
+
+The following items were not fully implemented or verified within the assessment timeline.
+
+| Area | Current status | Future improvement |
+|---|---|---|
+| Concurrent scalability testing | The application was benchmarked with up to 10 million synthetic records, but concurrent inserts and searches were not tested together. | Run concurrent workloads and measure average latency, P95 latency, requests per second and insertion throughput. |
+| Search scenarios | One representative indexed search query was benchmarked. | Benchmark different filter combinations, sorting options and pagination depths. |
+| Hardware reporting | OS, memory, storage and software versions were recorded, but the exact CPU model and detailed hardware benchmark profile were not recorded. | Record complete hardware specifications and repeat tests under controlled conditions. |
+| Tenant security | Two tenants were created and application-level isolation was verified using separate accounts. | Add automated tests for manipulated tenant identifiers, direct API access and concurrent tenant imports. |
+| Tenant membership verification | Registration accepts a self-declared organisation code. | Introduce an organisation directory and authorised membership verification. |
+| Automated test coverage | Two backend unit tests cover database operations and tenant filtering. | Add authentication, API integration, filter, sorting, pagination and security tests. |
+| Frontend error handling | Main login and candidate search workflows were verified. | Add systematic tests for loading states, network failures, invalid tokens and automatic redirection after 401 responses. |
+| Operational monitoring | No production monitoring or centralised logging system is configured. | Add structured logging, health checks, metrics and monitoring. |
+| Token lifecycle | JWT access-token authentication is implemented. | Add refresh tokens, token revocation and configurable token lifetimes. |
+| API documentation | Setup and API information are documented in this README. | Add Swagger/OpenAPI documentation. |
+
+### Scalability Test Environment
+
+The local scalability experiment used the following environment:
+
+- Operating system: Ubuntu 22.04.5 LTS
+- Processor: Dell Inspiron 15 3535; exact CPU model was not recorded
+- Installed memory: 14 GiB
+- Storage: NVMe SSD
+- PostgreSQL: 14.25
+- .NET SDK: 10.0.116
+- Node.js: 20.20.0
+
+The benchmark used synthetic candidate records and PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)`. The reported execution times represent individual local query measurements, not concurrent workload averages or P95 latency.
+
+### Future Scope
+
+With additional development time, the project can be improved through:
+
+1. Concurrent data-import and search benchmarking.
+2. Expanded automated backend and frontend testing.
+3. Stronger tenant membership verification and security testing.
+4. Improved API documentation and operational monitoring.
+5. Refresh-token support and more comprehensive authentication lifecycle management.
