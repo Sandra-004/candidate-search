@@ -115,11 +115,24 @@ The developer reviewed and executed implementation steps, tested the application
 - Do not commit secrets, production credentials or real user data.
 - Use HTTPS and managed secrets in production.
 
-## Initial Benchmark Result
+## Scalability Benchmark Results
 
-- Synthetic records inserted: 10,000
-- Query execution time: 3.829 ms
-- Query planning time: 0.489 ms
-- Index used: IX_Users_TenantId_Age
+A local PostgreSQL benchmark was conducted using synthetic candidate records.
 
-This is an initial local benchmark, not a 10-million-record performance result. Results depend on hardware, database state and workload.
+| Synthetic dataset | Newly inserted in that run | Query execution time |
+|---|---:|---:|
+| 10,000 | 10,000 | 3.829 ms |
+| 100,000 | 90,000 | 0.212 ms |
+| 1,000,000 | 900,000 | 0.085 ms |
+| 5,000,000 | 4,000,000 | 0.105 ms |
+| 10,000,000 | 5,000,000 | 0.101 ms |
+
+**Final 10-million-record query details:**
+- Query planning time: 0.573 ms
+- Query execution time: 0.101 ms
+- Rows returned: 20
+- Index used: `IX_Users_TenantId_CreatedAt`
+- Query: tenant-filtered search with an age range, ordered by creation date, limited to 20 results.
+- Database size after the benchmark: approximately 3.5 GB.
+
+The benchmark used PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)` on a local machine with synthetic data. These are individual local measurements, not a concurrent-user load test or a guarantee of production performance. Results depend on hardware, caching, database state and workload. The benchmark does not establish performance for every filter combination.
